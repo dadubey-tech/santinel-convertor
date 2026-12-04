@@ -167,7 +167,7 @@ Update this table whenever a phase changes state. Hours are the plan estimate; L
 | Phase | Name | LLD task | Hours | Depends on | Status | Gate evidence |
 |---|---|---|---|---|---|---|
 | 0 | Repo bootstrap and conventions | 1 | 1.5 | none | DONE | V0.1 to V0.6; 2026-12-04; root commit `0b8c8ae` |
-| 1 | Configuration, core model, LedgerOne and WatchTower | 2 | 3.5 | 0 | TODO | |
+| 1 | Configuration, core model, LedgerOne and WatchTower | 2 | 3.5 | 0 | DONE | V1.1 to V1.5; 2026-12-04 |
 | 2 | TradeFix and LimitGuard | 3 | 3.5 | 0, 1 | TODO | |
 | 3 | Action derivation | 4 | 2 | 1, 2 | TODO | |
 | 4 | Envelope factory over the contract library, validation gate, JSONL output | 5 | 2 | 3 | TODO | |
@@ -180,7 +180,7 @@ Hours check: 1.5 + 3.5 + 3.5 + 2 + 2 + 2.5 + 2 + 1.5 + 1 = **19.5**.
 
 **Execution order:** 0, 1, 2, 3, 4, 5, 6, 7, 8. Phase 6 needs only phase 3 (it reads derived state) but runs after phase 5 so the CLI commands it extends already exist.
 
-**Current position:** Phase 1, not started. Phase 0 completed on 2026-12-04.
+**Current position:** Phase 2, not started. Phase 1 completed on 2026-12-04.
 
 ---
 
@@ -215,11 +215,11 @@ Hours check: 1.5 + 3.5 + 3.5 + 2 + 2 + 2.5 + 2 + 1.5 + 1 = **19.5**.
 **Goal:** all configuration keys bind from `application.yml`, and two of the four sources parse and map to normalised events.
 
 **Tasks**
-- [ ] **1.1** `ConverterProperties` (`@ConfigurationProperties("converter")`, validated) and `config/application.yml` with every key of LLD section 10; `application-dual-run.yml` with suffixes and schema names.
-- [ ] **1.2** `LegacyEvent`, `DayState`, `StatusRules` (initial and closing statuses from configuration, case normalisation) and `Timestamps` (strict ISO-8601 UTC; zone-less input only for configured layouts).
-- [ ] **1.3** `LedgerOneParser` and `LedgerOneMapper` (returns contract `EnvelopeRecord` with `Common` and `SignMandatory`): check `reportDate` against the file-name date; fixed `controlType SIGN_OFF`; no `extra`; unknown or missing field fails with file and key; region and business line converted to the contract enums.
-- [ ] **1.4** `WatchTowerParser` (StAX with DTD and external entities disabled) and `WatchTowerMapper` (`AlertMandatory`): `subjectIds` in document order, `extra.channel`, creation time from `raisedOn`.
-- [ ] **1.5** `LegacyFileLocator`: find files per source by pattern and date, ascending; report a missing day.
+- [x] **1.1** `ConverterProperties` (`@ConfigurationProperties("converter")`, validated) and `config/application.yml` with every key of LLD section 10; `application-dual-run.yml` with suffixes and schema names.
+- [x] **1.2** `LegacyEvent`, `DayState`, `StatusRules` (initial and closing statuses from configuration, case normalisation) and `Timestamps` (strict ISO-8601 UTC; zone-less input only for configured layouts).
+- [x] **1.3** `LedgerOneParser` and `LedgerOneMapper` (returns contract `EnvelopeRecord` with `Common` and `SignMandatory`): check `reportDate` against the file-name date; fixed `controlType SIGN_OFF`; no `extra`; unknown or missing field fails with file and key; region and business line converted to the contract enums.
+- [x] **1.4** `WatchTowerParser` (StAX with DTD and external entities disabled) and `WatchTowerMapper` (`AlertMandatory`): `subjectIds` in document order, `extra.channel`, creation time from `raisedOn`.
+- [x] **1.5** `LegacyFileLocator`: find files per source by pattern and date, ascending; report a missing day.
 
 **Verification**
 - **V1.1** Properties test: start with the default file, then every key of LLD section 10 has a value; remove `converter.batch-size`'s required numeric value (set to `0`), then startup fails with a message naming the key.
@@ -437,6 +437,12 @@ One row per completed task or gate. A task cannot be marked `[x]` without a row 
 | 2026-12-04 | 0.5 and V0.4 | `scripts\mvn.ps1 -o verify`; temporary intentional assertion; repeat `-o verify` after removal | Clean offline verify exited 0 with 1 test, 0 failures; negative assertion exited 1 with the named failure; final verify again exited 0; JaCoCo line coverage passed at 100% |
 | 2026-12-04 | 0.6 and V0.6 | Approved contract install: `<mvn.cmd> -o install`, one online retry; jar SHA-256 comparison; offline `dependency:resolve -Dsentinel-contract.version=9.9.9` | Offline install stopped on uncached `maven-resources-plugin:3.4.0`; approved online retry exited 0. Local and target contract jars both hash to `1AE72C9C49574714D28EDFA4AAC3956E463578783DF53FD023EA6913A1F5723E`; invalid 9.9.9 dependency resolution exited 1 and named `com.meridian.sentinel:sentinel-contract:jar:9.9.9`; no 9.9.9 artifact remained |
 | 2026-12-04 | Phase 0 gate | V0.1 to V0.6, final `scripts\mvn.ps1 -o verify`, `git log --reverse -- .gitattributes` | All mandatory checks pass: data hashes match, positive and negative doctor probes pass, clean offline verify passes with 1 test, dependency gates pass, and `.gitattributes` is in the root commit |
+| 2026-12-04 | 1.1 and V1.1 | `ConverterPropertiesTest`: default YAML binding and `converter.batch-size=0` startup | Every LLD section 10 key bound; invalid batch size failed startup and named `batchSize` with the minimum-1 constraint |
+| 2026-12-04 | 1.2 and V1.4 | `MappingRulesTest`: initial and closing status rules, strict UTC timestamps, configured zone-less timestamp, invalid date and timestamp negatives | Status case normalisation and configuration defaults passed; zone-less `2026-11-02 08:40:38` is rejected by the strict method and accepted only by the configured-zone method; invalid date rejected |
+| 2026-12-04 | 1.3 and V1.2 | `LedgerOneParserTest` over the three `data/legacy/ledgerone` files and three negative fixtures | Counts 19, 36 and 54; final-day status counts 21 PENDING, 13 ESCALATED, 20 SIGNED; sample `LO-G1895-20261102` mapped to owner `u21949`, status `ESCALATED`, RATES and EMEA; missing state, report-date mismatch and invalid region rejected with context |
+| 2026-12-04 | 1.4 and V1.3 | `WatchTowerParserTest` over the three `data/legacy/watchtower` files, DTD fixture and invalid-model fixtures | Counts 25, 50 and 75; `WT-300102` subjects preserved as `u13724, u96667, u54097`; channel mapped; DTD/external entity fixture and missing subjects rejected |
+| 2026-12-04 | 1.5 and V1.5 | `LegacyFileLocatorTest` with all four source folders, a requested-day filter and a temporary missing-day copy | Source files returned in ascending date order for 2026-11-02, 03 and 04; requested missing 2026-11-03 was reported; temporary directory auto-removed |
+| 2026-12-04 | Phase 1 gate | `scripts\mvn.ps1 -o verify` | BUILD SUCCESS; 17 tests, 0 failures/errors/skips; JaCoCo 93.96% lines (420/447) and 91.97% instructions (1695/1843); V1.1 to V1.5 pass and temporary fixtures removed |
 
 ---
 
